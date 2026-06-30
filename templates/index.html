@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | PumpManager Pro{% endblock %}
+
+{% block page_header %}📊 Dashboard Overview{% endblock %}
+
+{% block content %}
+<!-- Metric Cards Row -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card cash-card h-100 p-3 border-left" style="border-left-color: #3b82f6;">
+            <small class="text-uppercase fw-bold text-muted d-block mb-1">Oil Revenue (Today)</small>
+            <h3 class="m-0 text-primary">₹{{ "%.2f"|format(oil_cash) }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card cash-card h-100 p-3 border-left" style="border-left-color: #ef4444;">
+            <small class="text-uppercase fw-bold text-muted d-block mb-1">Gas Revenue (Today)</small>
+            <h3 class="m-0 text-danger">₹{{ "%.2f"|format(gas_cash) }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card cash-card h-100 p-3 border-left" style="border-left-color: #10b981;">
+            <small class="text-uppercase fw-bold text-muted d-block mb-1">Grand Total (Today)</small>
+            <h3 class="m-0 text-success">₹{{ "%.2f"|format(grand_total) }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card cash-card h-100 p-3 border-left" style="border-left-color: #f59e0b;">
+            <small class="text-uppercase fw-bold text-muted d-block mb-1">Pending Balance (Supplier)</small>
+            <h3 class="m-0 {% if pending_payments > 0 %}text-danger{% else %}text-success{% endif %}">
+                ₹{{ "%.2f"|format(pending_payments) }}
+            </h3>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Left Column: Pending Stock Deliveries -->
+    <div class="col-lg-8 col-md-12 mb-4">
+        <div class="card table-card shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="m-0 text-dark fw-bold">🚛 Pending Deliveries (Stock Ordered)</h5>
+                <span class="badge bg-danger rounded-pill">{{ pending_deliveries|length }} Orders</span>
+            </div>
+            <div class="card-body">
+                {% if pending_deliveries %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Order Date</th>
+                                <th>Product</th>
+                                <th class="text-center">Quantity</th>
+                                <th>Unit Cost</th>
+                                <th>Total Bill</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in pending_deliveries %}
+                            {% set prod = Product.query.get(entry.product_id) %}
+                            <tr>
+                                <td>{{ entry.entry_date.strftime('%d-%b-%Y') }}</td>
+                                <td>
+                                    <strong>{{ prod.name if prod else 'Unknown Product' }}</strong>
+                                    <span class="badge bg-secondary ms-1">{{ prod.category if prod else '' }}</span>
+                                </td>
+                                <td class="text-center fw-bold">{{ entry.quantity }}</td>
+                                <td>₹{{ "%.2f"|format(entry.cost_price) }}</td>
+                                <td class="fw-bold">₹{{ "%.2f"|format(entry.bill_amount) }}</td>
+                                <td class="text-center">
+                                    <form action="{{ url_for('receive_stock', entry_id=entry.id) }}" method="POST" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-success py-1">✓ Mark Received</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <h2 class="display-6 text-muted">🎉</h2>
+                    <p class="m-0 fw-bold">All stock deliveries have arrived.</p>
+                    <p class="small text-secondary">New pending orders will appear here when added through the Oil or Gas pages.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Low Stock Alerts -->
+    <div class="col-lg-4 col-md-12 mb-4">
+        <div class="card table-card shadow-sm h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="m-0 text-danger fw-bold">⚠️ Low Stock Alerts (< 10)</h5>
+            </div>
+            <div class="card-body">
+                {% if low_stock_products %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Product</th>
+                                <th class="text-center">Current Stock</th>
+                                <th class="text-center">Type</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for prod in low_stock_products %}
+                            <tr class="low-stock-row">
+                                <td>{{ prod.name }}</td>
+                                <td class="text-center">{{ prod.stock }}</td>
+                                <td class="text-center">
+                                    <span class="badge {% if prod.category == 'OIL' %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+                                        {{ prod.category }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <h2 class="display-6 text-success">✓</h2>
+                    <p class="m-0 fw-bold text-success">Inventory Healthy!</p>
+                    <p class="small text-secondary">All products are currently well-stocked (>= 10 units).</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row">
+    <!-- Today's Daily Sales Log -->
+    <div class="col-12 mb-4">
+        <div class="card table-card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="m-0 text-dark fw-bold">📋 Daily Sales Log (Today - {{ current_date }})</h5>
+            </div>
+            <div class="card-body">
+                {% if daily_sales %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Category</th>
+                                <th>Product Name</th>
+                                <th>Sale Type</th>
+                                <th class="text-center">Quantity Sold</th>
+                                <th>Unit Price</th>
+                                <th class="fw-bold text-success">Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sale in daily_sales %}
+                            {% set prod = Product.query.get(sale.product_id) %}
+                            <tr>
+                                <td>
+                                    <span class="badge {% if prod and prod.category == 'OIL' %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+                                        {{ prod.category if prod else 'Unknown' }}
+                                    </span>
+                                </td>
+                                <td><strong>{{ prod.name if prod else 'Deleted Product' }}</strong></td>
+                                <td>
+                                    <span class="badge {% if sale.sale_type == 'New Connection' %}bg-success{% elif sale.sale_type == 'Refill' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+                                        {{ sale.sale_type }}
+                                    </span>
+                                </td>
+                                <td class="text-center fw-bold">{{ sale.quantity }}</td>
+                                <td>
+                                    ₹{{ "%.2f"|format(prod.new_connection_price if (prod and sale.sale_type == 'New Connection') else prod.price if prod else (sale.total_amount / sale.quantity if sale.quantity > 0 else 0.0)) }}
+                                </td>
+                                <td class="fw-bold text-success">₹{{ "%.2f"|format(sale.total_amount) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <p class="m-0">No sales recorded for this date yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Supplier Payment Summary -->
+    <div class="col-12 mb-4">
+        <div class="card table-card shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="m-0 text-dark fw-bold">💸 Recent Payments to Suppliers</h5>
+                <button class="btn btn-sm btn-outline-success fw-bold" data-bs-toggle="modal" data-bs-target="#paymentModal">💳 Record Payment</button>
+            </div>
+            <div class="card-body">
+                {% if payments %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Payment Date</th>
+                                <th>Notes / Reference</th>
+                                <th class="fw-bold text-success">Amount Paid</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in payments[:5] %}
+                            <tr>
+                                <td>{{ p.payment_date.strftime('%d-%b-%Y') }}</td>
+                                <td>{{ p.notes }}</td>
+                                <td class="fw-bold text-success">₹{{ "%.2f"|format(p.amount) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <p class="m-0">No supplier payment history recorded yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

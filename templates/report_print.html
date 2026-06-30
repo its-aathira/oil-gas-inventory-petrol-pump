@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Monthly Report</title>
+    <style>
+        body { font-family: 'Courier New', Courier, monospace; padding: 40px; }
+        h2, h3 { text-align: center; margin: 10px 0; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+        th, td { border: 1px solid black; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .total-row { font-weight: bold; background-color: #e8e8e8; }
+        .text-right { text-align: right; }
+        
+        /* Print settings */
+        @media print {
+            .no-print { display: none; }
+            body { padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<button class="no-print" onclick="window.print()" style="padding: 10px 20px; font-size: 16px; margin-bottom: 20px;">🖨️ Click to Print / Save PDF</button>
+
+<h2>OILS SOLD ON {{ month_name | upper }} {{ year }}</h2>
+<table>
+    <thead>
+        <tr><th>Date</th><th>Item</th><th>Qty</th><th>Rate</th><th class="text-right">Total</th></tr>
+    </thead>
+    <tbody>
+        {% for item in oil_sales %}
+        <tr>
+            <td>{{ item.date }}</td>
+            <td>{{ item.name }}</td>
+            <td>{{ item.qty }}</td>
+            <td>{{ item.rate }}</td>
+            <td class="text-right">{{ item.total }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="total-row">
+            <td colspan="4">OIL TOTAL</td>
+            <td class="text-right">{{ oil_total }}</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>GAS SOLD ON {{ month_name | upper }} {{ year }}</h2>
+<table>
+    <thead>
+        <tr><th>Date</th><th>Item</th><th>Qty</th><th>Rate</th><th class="text-right">Total</th></tr>
+    </thead>
+    <tbody>
+        {% for item in gas_sales %}
+        <tr>
+            <td>{{ item.date }}</td>
+            <td>{{ item.name }}</td>
+            <td>{{ item.qty }}</td>
+            <td>{{ item.rate }}</td>
+            <td class="text-right">{{ item.total }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="total-row">
+            <td colspan="4">GAS TOTAL</td>
+            <td class="text-right">{{ gas_total }}</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>GRAND TOTAL: {{ grand_total }}</h3>
+
+</body>
+</html>
